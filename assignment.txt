@@ -1,0 +1,59 @@
+BIRLA INSTITUTE OF TECHNOLOGY MESRA
+Mesra, Ranchi-835215, India
+Centre for Quantitative Economics and Data Science (CQEDS)
+End Semester Examination
+Subject: ED 421 Developmental Economics
+Time: 2hrs 30 minutes
+
+Max. marks: 40
+
+1.  Go to the website: https://www.devdatalab.org/covid.
+
+2.  Download DDL COVID India.
+
+3.  Open the file covid_infected_deaths.dta in the folder covid.
+
+4.  Merge this data with the file lgd_pc_11_district_capacity.dta using unique district
+    identifiers.
+
+5.  Plot the daily covid cases and deaths for the districts Ranchi, Dhanbad, Bokaro and East
+    Singhbhum respectively. Explain what information you get from the plots. (5)
+
+6.  Attach these four separate graphs in an overlef document.
+
+7.  Plot the daily covid cases and deaths normalized by the population in the district for the
+    above mentioned four districts. Do you find any difference in the distribution of covid
+    cases when compared to the plots in question 6? Add these plots in the document. (5)
+
+8.  Find out the extent of inequality in the number of covid cases across these for districts
+    across three phases of covid. Explain how you determine the cut-off dates for the three
+    phases. Add the results in a tabular form in the document. (10)
+
+9.  Now open the file covid_vaccination.dta. For these four districts find out the monthly
+    inequality of covid vaccination normalized by population.
+
+10. Now consider, covid vaccination as output and the following inputs:
+    Total allopathic hospitals in district, Total doctors in allopathic hospitals, Total
+    paramedics in allopathic hospitals, Total dispensaries, Total community health centers
+    - rural only, Total public health centers - rural only, Total public health sub centers -
+    rural only, Total mobile health clinics, Total nursing homes - urban only.
+    Measure the daily district-wise output oriented technical efficiency of vaccination,
+    assuming variable returns to scale (vrs).
+    Add the technical efficiency scores to your data frame. (10)
+
+11. How does the daily district-wise technical efficiency of vaccination vary with the
+    inputs, population density, urban population density? Answer this question after
+    accounting for district and time fixed effects. Add the results in a table form in the
+    document. Explain the results you get. (10)
+
+---
+
+10 marks for merging, preparing and recoding the data files properly.
+Add in the document the codes used to carry out the steps 1-11. Explain briefly for what
+the codes have been used. Mention the software you are using. Save the document and
+upload.
+
+Put your name and roll number on the top of the document. (IF NO NAME IS
+FOUND YOU WILL NOT BE MARKED) Upload the document on the following
+link: https://forms.gle/u6hQ4NvkXJtJusjeNA. No Submission will be evaluated
+after the stipulated time.

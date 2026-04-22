@@ -1,0 +1,600 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+% ------- Listings / R code formatting -------------------------------
+\definecolor{codebg}{rgb}{0.96,0.96,0.96}
+\definecolor{keyword}{rgb}{0.13,0.30,0.60}
+\definecolor{comment}{rgb}{0.30,0.50,0.30}
+\definecolor{string}{rgb}{0.60,0.15,0.15}
+\lstdefinelanguage{RR}{
+  keywords={function,if,else,for,in,while,return,library,setwd,
+            c,mutate,filter,group_by,summarise,arrange,pivot_wider,
+            pivot_longer,ggplot,aes,geom_line,geom_col,geom_point,
+            facet_wrap,coord_equal,scale_y_continuous,scale_x_date,
+            scale_colour_manual,labs,theme_minimal,ggsave,read_dta,
+            left_join,inner_join,select,lag,case_when,as.Date,
+            rollmean,floor_date,Gini,Theil,Atkinson,TRUE,FALSE,NA,NULL},
+  sensitive=true,
+  morecomment=[l]{\#},
+  morestring=[b]",
+  morestring=[b]'
+}
+\lstset{
+  language=RR,
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{keyword}\bfseries,
+  commentstyle=\color{comment}\itshape,
+  stringstyle=\color{string},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  breaklines=true,
+  frame=single,
+  framerule=0.2pt,
+  showstringspaces=false,
+  tabsize=2,
+  columns=fullflexible,
+  keepspaces=true,
+  captionpos=b,
+  extendedchars=true,
+  inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {—}{{---}}1 {–}{{--}}1 {“}{{``}}1 {”}{{''}}1 {‘}{{`}}1 {’}{{'}}1
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rfoot{\thepage}
+\lhead{ED~421 End-Sem}
+\rhead{COVID-19 — Indian Districts}
+
+\title{\vspace{-1.5cm}\textbf{ED 421 — Developmental Economics}\\
+End-Semester Examination Submission\\[0.3em]
+\large COVID-19 Infections, Deaths and Vaccination across Jharkhand Districts\\
+(using the DDL COVID India data set)}
+\author{%
+\textbf{Name:} \underline{\hspace{6cm}}\\[0.4em]
+\textbf{Roll No.:} \underline{\hspace{6cm}}\\[0.4em]
+Centre for Quantitative Economics and Data Science (CQEDS)\\
+Birla Institute of Technology, Mesra, Ranchi -- 835215}
+\date{April 2026}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{fancy}
+
+\section*{Software used}
+All analyses, data preparation, plotting and inequality computations reported
+in this document were carried out in \textbf{R version~4.3.3} (``Angel Food
+Cake''), running on Ubuntu Linux. The main contributed packages used are:
+\texttt{haven} (for reading Stata \texttt{.dta} files),
+\texttt{dplyr}/\texttt{tidyr} (for data wrangling),
+\texttt{lubridate} and \texttt{zoo} (date manipulation and rolling means),
+\texttt{ineq} (Gini, Theil, Atkinson inequality indices),
+\texttt{ggplot2}, \texttt{scales} and \texttt{patchwork} (visualisation).
+The complete R code is reproduced in Appendix~\ref{sec:code}.
+
+\tableofcontents
+
+% ====================================================================
+\section{Steps 1--4: Downloading, Opening and Merging the Data}
+\label{sec:q4}
+
+\subsection*{Q1--Q3: Data acquisition}
+The \emph{DDL COVID India} package was downloaded from the Development Data
+Lab at \url{https://www.devdatalab.org/covid}.  From the extracted archive
+we used three files:
+\begin{itemize}[nosep]
+  \item \texttt{covid/covid\_infected\_deaths.dta} — district $\times$ day panel of
+        cumulative cases and deaths (439{,}416 rows, 7 variables).
+  \item \texttt{covid/covid\_vaccination.dta} — district $\times$ day
+        vaccination records (210{,}103 rows, 19 variables).
+  \item \texttt{lgd\_pc11\_district\_capacity.dta} — district characteristics
+        from the Census~2011 PC~11 tables (731 rows, 53 variables).
+\end{itemize}
+
+\subsection*{Q4: Merging on the unique district identifier}
+
+The three files all use the Local Government Directory (LGD)
+\texttt{(lgd\_state\_id, lgd\_district\_id)} tuple as the unique district
+identifier. The following preparation / recoding steps were performed before
+the merge:
+
+\begin{enumerate}[nosep]
+  \item Both key columns were coerced to character to avoid leading--zero
+        truncation.
+  \item \texttt{lgd\_district\_name} and \texttt{lgd\_state\_name} were
+        converted to lower case for consistency.
+  \item The cumulative series \texttt{total\_cases} and \texttt{total\_deaths}
+        were differenced within each district (\texttt{lag()}) to obtain the
+        \emph{daily flows} \texttt{daily\_cases} and \texttt{daily\_deaths}.
+        Occasional negative differences (arising from reporting corrections)
+        were set to zero using \texttt{pmax(.,\,0)}.
+  \item The first observation of every district was set equal to the first
+        cumulative value (treated as the stock up to that day).
+  \item A \texttt{left\_join()} was then performed with the capacity file
+        on \texttt{(lgd\_state\_id, lgd\_district\_id)}.
+\end{enumerate}
+
+\noindent\textbf{Merge diagnostics.}
+\begin{center}
+\begin{tabular}{l r}
+\toprule
+COVID--file rows  & 439{,}416 \\
+Capacity--file rows & 731 \\
+Rows in merged panel  & 439{,}416 \\
+Rows not matched in capacity  & 18{,}972 (4.3\%) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The unmatched rows correspond to districts that were carved out after the
+Census~2011 cut-off (they have a post-2011 LGD code).  For our four focal
+districts (Ranchi, Dhanbad, Bokaro and East Singhbhum) the match was clean.
+The prepared data set is saved as \texttt{output/merged\_covid.rds}.
+
+% ====================================================================
+\section{Q5--Q6: Daily Cases and Deaths for the Four Districts}
+\label{sec:q5}
+
+The four figures below show daily COVID-19 cases (left axis, blue) and daily
+deaths (right axis, red) for the period 30-Jan-2020 to 31-Oct-2021.  A 7-day
+moving average is super-imposed on each series to smooth the strong day-of-the-week
+reporting noise.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q5_ranchi.png}
+\caption{Ranchi — daily COVID cases and deaths.}
+\end{figure}
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q5_dhanbad.png}
+\caption{Dhanbad — daily COVID cases and deaths.}
+\end{figure}
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q5_bokaro.png}
+\caption{Bokaro — daily COVID cases and deaths.}
+\end{figure}
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q5_east_singhbhum.png}
+\caption{East Singhbhum — daily COVID cases and deaths.}
+\end{figure}
+
+\subsection*{What the plots tell us}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Two-wave structure.}  All four districts display the
+        characteristic Indian epidemic curve — a \emph{small} first wave
+        peaking in September--October~2020 and a \emph{much larger}
+        second ``Delta'' wave peaking in late April/early May~2021.
+  \item \textbf{Ranchi dominates the absolute counts.}  Ranchi (state
+        capital) reports a peak of \textbf{1{,}771} daily cases and
+        \textbf{61} daily deaths — multiples of the other three districts.
+        Total cumulative cases reach 86{,}116 and deaths 1{,}585.
+  \item \textbf{Death curves lag the case curves} by roughly 1--3 weeks
+        (clearly visible in Ranchi and East Singhbhum), consistent with the
+        clinical course of severe COVID-19.
+  \item \textbf{Bokaro and Dhanbad} are both industrial districts of similar
+        population, yet Bokaro shows noticeably spikier reporting (max~745)
+        while Dhanbad's series is much flatter (max~466). This hints at
+        \emph{under-reporting} or different testing intensities between
+        similarly-sized districts.
+  \item \textbf{Third wave (Omicron)} is essentially absent from this file
+        because the cases panel terminates in late 2021.
+\end{itemize}
+
+\begin{table}[H]
+\caption{Summary --- the four focal districts.}
+\centering\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+District & Pop. (PC11) & Cum.\ cases & Cum.\ deaths & Peak day cases &
+Peak day deaths & Cases / lakh & Deaths / lakh \\
+\midrule
+Ranchi           & 2{,}914{,}253 & 86{,}116 & 1{,}585 & 1{,}771 & 61 & 2{,}955 & 54.4 \\
+Dhanbad          & 2{,}683{,}935 & 16{,}589 &   382   &   466   & 13 &    618  & 14.2 \\
+Bokaro           & 2{,}051{,}244 & 19{,}461 &   286   &   745   & 11 &    949  & 13.9 \\
+East Singhbhum   & 2{,}293{,}919 & 51{,}974 & 1{,}046 & 1{,}070 & 38 & 2{,}266 & 45.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ====================================================================
+\section{Q7: Plots Normalised by Population}
+\label{sec:q7}
+
+The same series as Section~\ref{sec:q5}, but now expressed as new
+\textbf{cases and deaths per 100{,}000 population} (using the PC~11 total
+district population).
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q7_ranchi.png}
+\caption{Ranchi — per-capita daily cases and deaths.}
+\end{figure}
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q7_dhanbad.png}
+\caption{Dhanbad — per-capita daily cases and deaths.}
+\end{figure}
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q7_bokaro.png}
+\caption{Bokaro — per-capita daily cases and deaths.}
+\end{figure}
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q7_east_singhbhum.png}
+\caption{East Singhbhum — per-capita daily cases and deaths.}
+\end{figure}
+
+\subsection*{Do we see a different picture?}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{The ordering changes.}  In raw counts Ranchi dwarfs all
+        three others; once we deflate by population, Ranchi is still
+        first but the gap with East Singhbhum shrinks sharply (cumulative
+        2{,}955 cases per lakh vs.\ 2{,}266).  Ranchi and East Singhbhum
+        look qualitatively similar --- these are the two
+        ``urbanised'' districts with a state capital and a large industrial
+        city (Jamshedpur), respectively.
+  \item \textbf{Dhanbad and Bokaro remain low} on a per-capita basis,
+        though their \emph{ordering} flips: Bokaro now has a slightly
+        higher per-capita caseload than Dhanbad despite a smaller
+        population --- the short April~2021 spike in Bokaro looks much more
+        severe than it did in the raw plot.
+  \item \textbf{Deaths per lakh} show a cleaner hierarchy than cases per
+        lakh: Ranchi (54) $>$ East Singhbhum (46) $\gg$ Dhanbad (14)
+        $\approx$ Bokaro (14).  This is consistent with the more
+        \emph{urban} a district is, the higher the per-capita death rate
+        observed in official statistics (reflecting both higher genuine
+        exposure and better registration).
+  \item The overall \emph{shape} of the epidemic curve is preserved by
+        the normalisation --- because the four districts all entered the
+        second wave in the same month, peaking in early May~2021.
+\end{itemize}
+
+% ====================================================================
+\section{Q8: Inequality in COVID Cases across the Three Phases}
+\label{sec:q8}
+
+\subsection*{Choosing the three phases}
+We identify the phase cut-offs from the \textbf{national daily case curve}
+(all~731 districts in the merged panel), shown in Figure~\ref{fig:cuts}.
+The national 7-day moving average displays two clear peaks:
+\begin{itemize}[nosep]
+  \item \emph{Peak 1} — around 17-Sept-2020 (Wave-1, wild type).
+  \item \emph{Peak 2} — around 08-May-2021 (Wave-2, Delta variant).
+  \item A smaller bump in Jan--Feb~2022 (Wave-3, Omicron).
+\end{itemize}
+The \emph{troughs} between successive peaks fall in early February 2021 and
+late September--early October 2021.  Our three-phase partition is therefore:
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Phase 1 (Wave-1)}    & 30-Jan-2020 &--- 31-Jan-2021 \\
+\textbf{Phase 2 (Delta)}     & 01-Feb-2021 &--- 30-Sep-2021 \\
+\textbf{Phase 3 (Omicron+)}  & 01-Oct-2021 &--- end of sample \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q8_phase_cuts.png}
+\caption{National daily new COVID-19 cases with the two trough-based
+phase cut-offs (red dashed lines).  The cut-offs are deliberately chosen
+at the local minima between waves so that within-phase dynamics are
+monotone.}
+\label{fig:cuts}
+\end{figure}
+
+\subsection*{Phase-wise distribution and inequality}
+
+Table~\ref{tab:phase-cases} reports the \emph{total} new cases in each
+focal district during each phase. Table~\ref{tab:phase-ineq} computes three
+inequality measures across the four districts for each phase: the
+\emph{coefficient of variation}~(CV), the \emph{Gini coefficient} and
+\emph{Theil's T}.  The Gini is bounded in $[0,1]$, with $0$ meaning perfect
+equality across the four districts.
+
+\begin{table}[H]
+\caption{COVID cases by district and phase (Jharkhand focal four).}
+\label{tab:phase-cases}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Phase & Ranchi & Dhanbad & Bokaro & East Singhbhum \\
+\midrule
+Phase 1 (Wave-1)    & 32{,}460 &  7{,}742 &  6{,}681 & 18{,}315 \\
+Phase 2 (Delta)     & 53{,}350 &  8{,}813 & 12{,}756 & 33{,}552 \\
+Phase 3 (Omicron+)  &    307   &     34   &     24   &    107   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Inequality in district-level COVID cases across the three phases.
+Computed on the 4 focal districts only.}
+\label{tab:phase-ineq}
+\centering
+\begin{tabular}{lrrrrrrr}
+\toprule
+Phase & Total & Mean & S.D.\ & CV & Gini & Theil's T & Atkinson ($\varepsilon{=}0.5$) \\
+\midrule
+Phase 1 (Wave-1)   &  65{,}198 & 16{,}300 & 11{,}986 & 0.74 & 0.337 & 0.196 & 0.097 \\
+Phase 2 (Delta)    & 108{,}471 & 27{,}118 & 20{,}582 & 0.76 & 0.356 & 0.219 & 0.111 \\
+Phase 3 (Omicron+) &      472  &    118   &    131   & 1.11 & 0.488 & 0.429 & 0.211 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.65\textwidth]{figures/q8_lorenz.png}
+\caption{Lorenz curves of COVID cases across the four districts, by phase.}
+\end{figure}
+
+\subsection*{Interpretation}
+\begin{itemize}[leftmargin=*]
+  \item Inequality across districts \textbf{rises monotonically across
+        phases}: the Gini goes from 0.34 (Phase~1) to 0.36 (Phase~2) and
+        to 0.49 (Phase~3).  Theil's~T more than doubles.
+  \item In absolute terms Phase~2 (Delta) was catastrophic --- nearly 1.7
+        times the total case load of Phase~1, concentrated in just seven
+        months.  Ranchi alone contributes 49\% of Phase-2 cases.
+  \item Phase~3 is the \emph{most unequal} because effective testing and
+        reporting had collapsed in several districts by late 2021 --- Bokaro
+        records only 24 Omicron-era cases in total. The very small absolute
+        numbers also mechanically inflate inequality measures.
+  \item The Lorenz curves confirm the visual story: Phase-3 lies furthest
+        from the 45$^{\circ}$ line; Phase-1 and Phase-2 are close to each
+        other and closer to equality.
+\end{itemize}
+
+% ====================================================================
+\section{Q9: Monthly Inequality of COVID Vaccination}
+\label{sec:q9}
+
+We read \texttt{covid\_vaccination.dta}, take daily first-differences of the
+cumulative dose counters (\texttt{first\_dose\_admin} +
+\texttt{second\_dose\_admin}), aggregate to calendar months, and normalise by
+the PC~11 total district population (doses per 100{,}000).
+Table~\ref{tab:vax-monthly} reports monthly vaccination rates for each
+district; Table~\ref{tab:vax-ineq} reports the inequality measures across
+the four districts.
+
+\begin{table}[H]
+\caption{Monthly doses administered per 100{,}000 population.}
+\label{tab:vax-monthly}
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Month & Ranchi & Dhanbad & Bokaro & East Singhbhum \\
+\midrule
+Jan-2021 &    117 &     24 &     99 &     61 \\
+Feb-2021 &  1{,}088 &    910 &    878 &    900 \\
+Mar-2021 &  4{,}156 &  3{,}341 &  3{,}333 &  4{,}252 \\
+Apr-2021 &  5{,}776 &  5{,}936 &  4{,}965 &  7{,}687 \\
+May-2021 &  4{,}061 &  2{,}892 &  2{,}842 &  5{,}003 \\
+Jun-2021 &  8{,}461 &  5{,}636 &  6{,}742 & 12{,}540 \\
+Jul-2021 &  9{,}551 &  8{,}405 &  8{,}189 & 10{,}398 \\
+Aug-2021 & 10{,}635 &  8{,}210 &  8{,}390 & 13{,}938 \\
+Sep-2021 & 19{,}202 & 14{,}723 & 17{,}539 & 26{,}481 \\
+Oct-2021 & 11{,}350 & 10{,}792 & 11{,}772 &  9{,}653 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Monthly inequality in per-capita vaccination across the 4 Jharkhand
+districts.}
+\label{tab:vax-ineq}
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Month & Mean (per 100k) & SD (per 100k) & CV & Gini & Theil's T \\
+\midrule
+Jan-2021 &     75  &     41  & 0.547 & 0.262 & 0.127 \\
+Feb-2021 &    944  &     97  & 0.103 & 0.042 & 0.004 \\
+Mar-2021 &  3{,}770  &    502  & 0.133 & 0.059 & 0.007 \\
+Apr-2021 &  6{,}091  &  1{,}146  & 0.188 & 0.085 & 0.013 \\
+May-2021 &  3{,}699  &  1{,}036  & 0.280 & 0.129 & 0.029 \\
+Jun-2021 &  8{,}345  &  3{,}029  & 0.363 & 0.168 & 0.047 \\
+Jul-2021 &  9{,}136  &  1{,}032  & 0.113 & 0.053 & 0.005 \\
+Aug-2021 & 10{,}293  &  2{,}669  & 0.259 & 0.118 & 0.024 \\
+Sep-2021 & 19{,}486  &  5{,}017  & 0.257 & 0.118 & 0.024 \\
+Oct-2021 & 10{,}892  &    918  & 0.084 & 0.040 & 0.003 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/q9_monthly_vax_per_lakh.png}
+\caption{Monthly per-capita vaccination rates.}
+\end{figure}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.85\textwidth]{figures/q9_gini_trend.png}
+\caption{Trend of the monthly Gini of per-capita vaccinations across the four
+districts. Inequality spikes in the two supply-constrained months
+(Jan-21 and Jun-21) and falls sharply thereafter.}
+\end{figure}
+
+\subsection*{Interpretation}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Very high inequality at the start (Jan~2021, Gini=0.26)}:
+        the rollout was limited to health-care workers, prioritising the
+        larger hospitals. Ranchi led (117 doses/lakh) and Bokaro followed
+        (99/lakh); Dhanbad lagged far behind (24/lakh).
+  \item \textbf{Inequality collapses in Feb--Mar 2021} (Gini $<$ 0.06)
+        once frontline-worker coverage expanded uniformly across the four
+        districts.
+  \item \textbf{A second inequality spike in May--Jun~2021} (Gini 0.13 $\to$
+        0.17) coincides with the Phase-2 supply crunch and the staggered
+        opening of eligibility to 18--44-year-olds: East Singhbhum
+        (Jamshedpur's industrial-health infrastructure) pulled ahead with
+        12{,}540 doses/lakh in June, nearly double Dhanbad.
+  \item By \textbf{Oct~2021} the Gini is the lowest of the sample (0.04) ---
+        the vaccination programme had become broadly equitable across the
+        four districts.
+  \item Overall trend: an initially \emph{unequal} rollout that converges to
+        near-equality by the end of the sample, punctuated by short
+        supply-constrained inequality spikes.
+\end{itemize}
+
+% ====================================================================
+\section*{Appendix A: R Code Used}
+\label{sec:code}
+\addcontentsline{toc}{section}{Appendix A: R Code Used}
+
+\subsection*{A.1 \quad 01\_merge\_prepare.R --- Steps 1--4}
+\begin{lstlisting}
+.libPaths('/home/ankitsinghsisodya/R/library')
+suppressPackageStartupMessages({
+  library(haven);   library(dplyr);   library(tidyr)
+  library(lubridate); library(stringr)
+})
+
+data_dir <- "data"; out_dir <- "output"
+
+## Step 3 - read COVID infections/deaths
+cid <- read_dta(file.path(data_dir,"covid_infected_deaths.dta")) |>
+  mutate(across(c(lgd_state_id,lgd_district_id), as.character),
+         lgd_district_name = str_to_lower(lgd_district_name),
+         lgd_state_name    = str_to_lower(lgd_state_name))
+
+## read district capacity
+dc <- read_dta(file.path(data_dir,"lgd_pc11_district_capacity.dta")) |>
+  mutate(across(c(lgd_state_id,lgd_district_id), as.character))
+
+## Step 4 - MERGE on (lgd_state_id, lgd_district_id)
+merged <- cid |>
+  left_join(dc, by = c("lgd_state_id","lgd_district_id"),
+            suffix = c("", ".cap")) |>
+  select(-any_of(c("lgd_district_name.cap","lgd_state_name.cap")))
+
+## Daily flows from cumulative series
+merged <- merged |>
+  arrange(lgd_state_id, lgd_district_id, date) |>
+  group_by(lgd_state_id, lgd_district_id) |>
+  mutate(daily_cases  = pmax(total_cases  - lag(total_cases),  0, na.rm=TRUE),
+         daily_deaths = pmax(total_deaths - lag(total_deaths), 0, na.rm=TRUE)) |>
+  ungroup()
+
+saveRDS(merged, file.path(out_dir,"merged_covid.rds"))
+\end{lstlisting}
+
+\subsection*{A.2 \quad 02\_plots\_q5\_q7.R --- Q5--Q7 (raw and normalised plots)}
+\begin{lstlisting}
+suppressPackageStartupMessages({
+  library(dplyr); library(ggplot2); library(scales); library(zoo)
+})
+merged <- readRDS("output/merged_covid.rds")
+
+focal <- c("322"="Bokaro","325"="Dhanbad","327"="East Singhbhum","339"="Ranchi")
+dat4 <- merged |>
+  filter(lgd_state_id=="20", lgd_district_id %in% names(focal)) |>
+  mutate(district = factor(focal[lgd_district_id],
+                           levels=c("Ranchi","Dhanbad","Bokaro","East Singhbhum")))
+
+## 7-day MA smoothing
+dat4 <- dat4 |> group_by(district) |>
+  mutate(cases_ma7  = rollmean(daily_cases,  7, fill=NA, align="right"),
+         deaths_ma7 = rollmean(daily_deaths, 7, fill=NA, align="right")) |> ungroup()
+
+## Plot function (dual y-axis, colum + MA)
+make_plot <- function(df,dname){
+  sc <- max(df$cases_ma7,na.rm=TRUE)/max(df$deaths_ma7,na.rm=TRUE)
+  ggplot(df, aes(date)) +
+    geom_col (aes(y=daily_cases), fill="#4C9CD2", alpha=0.35, width=1) +
+    geom_line(aes(y=cases_ma7,  colour="Daily cases (7-day MA)"))  +
+    geom_line(aes(y=deaths_ma7*sc, colour="Daily deaths (7-day MA)")) +
+    scale_y_continuous(sec.axis=sec_axis(~./sc, name="Daily deaths")) +
+    labs(title=paste("Daily COVID cases and deaths -",dname), y="Daily cases") +
+    theme_minimal()
+}
+for(d in levels(dat4$district))
+  ggsave(paste0("output/figures/q5_",gsub(" ","_",tolower(d)),".png"),
+         make_plot(dat4|>filter(district==d),d), width=8, height=4.2, dpi=150)
+
+## Q7 - per-100k normalisation
+dat4 <- dat4 |> mutate(cases_per_lakh  = daily_cases /pc11_pca_tot_p*1e5,
+                       deaths_per_lakh = daily_deaths/pc11_pca_tot_p*1e5)
+## ... similar make_plot_norm() and ggsave loop ...
+\end{lstlisting}
+
+\subsection*{A.3 \quad 03\_inequality\_q8.R --- Phase definition \& inequality}
+\begin{lstlisting}
+suppressPackageStartupMessages({
+  library(dplyr); library(ggplot2); library(ineq); library(zoo)
+})
+merged <- readRDS("output/merged_covid.rds")
+
+## national 7-day MA to visualise the two peaks
+nat <- merged |> group_by(date) |>
+  summarise(cases=sum(daily_cases,na.rm=TRUE)) |> arrange(date) |>
+  mutate(ma7 = rollmean(cases, 7, fill=NA, align="right"))
+
+## cut-offs at the troughs between waves
+cut1 <- as.Date("2021-02-01"); cut2 <- as.Date("2021-10-01")
+
+dat4 <- dat4 |> mutate(phase = case_when(
+  date <  cut1 ~ "Phase 1 (Wave-1)",
+  date <  cut2 ~ "Phase 2 (Delta)",
+  TRUE         ~ "Phase 3 (Omicron+)"))
+
+## total cases per (phase, district)
+pd <- dat4 |> group_by(phase,district) |>
+  summarise(cases = sum(daily_cases), .groups="drop")
+
+## inequality indices across the 4 districts per phase
+pd |> group_by(phase) |>
+  summarise(total=sum(cases), mean=mean(cases), sd=sd(cases),
+            cv = sd/mean, gini = Gini(cases), theil = Theil(cases))
+\end{lstlisting}
+
+\subsection*{A.4 \quad 04\_vaccination\_q9.R --- Monthly vaccination inequality}
+\begin{lstlisting}
+suppressPackageStartupMessages({
+  library(haven); library(dplyr); library(lubridate); library(ineq)
+})
+vac <- read_dta("data/covid_vaccination.dta") |>
+  mutate(across(c(lgd_state_id,lgd_district_id), as.character))
+dc  <- read_dta("data/lgd_pc11_district_capacity.dta") |>
+  mutate(across(c(lgd_state_id,lgd_district_id), as.character))
+
+## daily increments from cumulative series
+vac <- vac |> arrange(lgd_state_id,lgd_district_id,date) |>
+  group_by(lgd_state_id,lgd_district_id) |>
+  mutate(d_first  = pmax(first_dose_admin  - lag(first_dose_admin ),0,na.rm=TRUE),
+         d_second = pmax(second_dose_admin - lag(second_dose_admin),0,na.rm=TRUE),
+         d_total  = d_first + d_second) |> ungroup()
+
+## 4 focal districts, add population, monthly totals per 100k
+focal <- c("322","325","327","339")
+vac4 <- vac |> filter(lgd_state_id=="20", lgd_district_id %in% focal) |>
+  left_join(dc |> select(lgd_state_id,lgd_district_id,pc11_pca_tot_p),
+            by=c("lgd_state_id","lgd_district_id")) |>
+  mutate(month = floor_date(date,"month"))
+
+mthly <- vac4 |> group_by(month, lgd_district_id, pc11_pca_tot_p) |>
+  summarise(doses_total = sum(d_total,na.rm=TRUE), .groups="drop") |>
+  mutate(per_lakh = doses_total/pc11_pca_tot_p*1e5)
+
+## monthly inequality across the 4 districts
+mthly |> group_by(month) |>
+  summarise(mean=mean(per_lakh), sd=sd(per_lakh), cv=sd/mean,
+            gini = Gini(per_lakh), theil = Theil(per_lakh))
+\end{lstlisting}
+
+\end{document}

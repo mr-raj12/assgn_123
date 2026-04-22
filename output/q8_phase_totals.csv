@@ -1,0 +1,13 @@
+"phase","district_label","total_cases","total_deaths"
+"Phase 1 (first wave)","Ranchi",32460,237
+"Phase 1 (first wave)","Dhanbad",7742,113
+"Phase 1 (first wave)","Bokaro",6681,65
+"Phase 1 (first wave)","East Singhbhum",18315,356
+"Phase 2 (second wave)","Ranchi",52700,1349
+"Phase 2 (second wave)","Dhanbad",8631,267
+"Phase 2 (second wave)","Bokaro",12524,213
+"Phase 2 (second wave)","East Singhbhum",33223,680
+"Phase 3 (post-second wave)","Ranchi",957,1
+"Phase 3 (post-second wave)","Dhanbad",216,3
+"Phase 3 (post-second wave)","Bokaro",256,8
+"Phase 3 (post-second wave)","East Singhbhum",436,10

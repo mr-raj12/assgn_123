@@ -1,0 +1,470 @@
+% =====================================================================
+%  ED 421  Developmental Economics — End Semester Examination
+%
+%  To compile on Overleaf:
+%     1. Upload this file to a new project.
+%     2. Upload the "figures/" folder into the project root.
+%     3. Upload "R/02_main.R", "output/q11_regression_latex.tex",
+%        and "tables/q10_te_focus.tex" into the project root.
+%     4. Set the compiler to pdfLaTeX and click "Recompile".
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{array}
+\usepackage{threeparttable}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  commentstyle=\color{gray},
+  keywordstyle=\color{blue!60!black},
+  showstringspaces=false,
+  stringstyle=\color{green!50!black},
+  frame=single,
+  rulecolor=\color{gray!40},
+  language=R,
+  columns=fullflexible,
+  tabsize=2
+}
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+
+\begin{document}
+
+% ---------------------------------------------------------------------
+%   Cover
+% ---------------------------------------------------------------------
+\begin{center}
+  {\large\bfseries Birla Institute of Technology, Mesra}\\[2pt]
+  Centre for Quantitative Economics and Data Science\\[4pt]
+  {\bfseries ED~421 --- Developmental Economics}\\
+  End Semester Examination --- April 2026
+\end{center}
+
+\vspace{6pt}
+
+\noindent\begin{tabular}{@{}ll@{}}
+\textbf{Name:}          & \rule{8cm}{0.4pt}\\[4pt]
+\textbf{Roll Number:}   & \rule{8cm}{0.4pt}\\[4pt]
+\textbf{Software used:} & R version 4.3.3 (``Angel Food Cake'');\\
+                        & key packages: \texttt{haven}, \texttt{dplyr},
+                          \texttt{ggplot2}, \texttt{ineq},
+                          \texttt{Benchmarking}, \texttt{plm},
+                          \texttt{stargazer}.
+\end{tabular}
+
+\vspace{10pt}
+\hrule
+\vspace{8pt}
+
+% ---------------------------------------------------------------------
+\section{Data, merging and recoding (Q1--Q4)}
+
+\paragraph{Data source.}  All files come from Development Data Lab's
+\emph{DDL COVID India} repository,\footnote{\url{https://www.devdatalab.org/covid}}
+covering 30~January~2020 to 31~October~2021.  The three datasets used are
+\texttt{covid\_infected\_deaths.dta} (district--day cumulative cases and
+deaths), \texttt{lgd\_pc11\_district\_capacity.dta} (Census-2011 population,
+population density and PC-2011 health infrastructure by district) and
+\texttt{covid\_vaccination.dta} (district--day cumulative vaccinations).
+
+\paragraph{Merging strategy.}  All files carry the LGD (Local Government
+Directory) district key $(\texttt{lgd\_state\_id},\,\texttt{lgd\_district\_id})$.
+I therefore merge \textbf{on the numeric LGD code}, not on district names
+(names differ across sources, e.g.\ the capacity file spells
+``East~Singhbhum'' as \texttt{east singhbum}).  The join is a
+\emph{left-join} of the covid daily panel (439{,}416 rows) onto the
+district cross-section: a many-to-one match that gives every day-row a
+unique set of district covariates; 718 of the 731 districts in the
+capacity file match at least one covid-day row.
+
+\paragraph{Recoding.}
+\begin{itemize}
+  \item \texttt{total\_cases} and \texttt{total\_deaths} are reported
+        cumulatively in DDL.  I generate daily flows as the first
+        difference \emph{within each district}, setting the first date to
+        its cumulative level and flooring occasional downward corrections
+        at zero.  A parallel recoding is applied to
+        \texttt{first\_dose\_admin} and \texttt{second\_dose\_admin}.
+  \item Population: \texttt{pc11\_pca\_tot\_p} (Census 2011).
+  \item Per-capita rates: divided by population, $\times\,10^{5}$
+        (per 100{,}000).
+\end{itemize}
+
+\paragraph{Focus districts (Jharkhand, state code 20):}
+Ranchi (339), Dhanbad (325), Bokaro (322) and East~Singhbhum (327) --- 612
+daily observations each (30~January~2020 to 31~October~2021).
+
+\paragraph{Population denominator.}
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+District        & Census-2011 population \\
+\midrule
+Bokaro          & 2{,}051{,}244 \\
+Dhanbad         & 2{,}683{,}935 \\
+East Singhbhum  & 2{,}293{,}919 \\
+Ranchi          & 2{,}914{,}253 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ---------------------------------------------------------------------
+\section{Q5--Q6: Daily COVID cases and deaths for the four districts}
+
+Figures~\ref{fig:q6-ranchi}--\ref{fig:q6-esb} plot daily cases (blue) and
+daily deaths (red) for each focus district in separate, district-specific
+panels.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q6_ranchi_daily.png}
+\caption{Daily COVID cases and deaths --- Ranchi.}
+\label{fig:q6-ranchi}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q6_dhanbad_daily.png}
+\caption{Daily COVID cases and deaths --- Dhanbad.}
+\label{fig:q6-dhanbad}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q6_bokaro_daily.png}
+\caption{Daily COVID cases and deaths --- Bokaro.}
+\label{fig:q6-bokaro}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q6_east_singhbhum_daily.png}
+\caption{Daily COVID cases and deaths --- East Singhbhum.}
+\label{fig:q6-esb}
+\end{figure}
+
+\paragraph{What the plots say.}
+\begin{enumerate}
+  \item \textbf{Two clear waves.}  Every district shows the canonical Indian
+        two-wave pattern: a first, flatter peak centred on
+        September--October~2020 and a much sharper second peak around
+        April--May~2021 (the $\delta$ wave).  Deaths follow cases with a
+        1--2~week lag.
+  \item \textbf{Common shock, heterogeneous amplitude.}  Although the
+        \emph{shape} is essentially common across the four districts, the
+        \emph{amplitude} differs markedly: Ranchi's daily case peak
+        ($\approx 1{,}750$) and daily death peak ($\approx 60$) dwarf those
+        of Bokaro and Dhanbad.  East~Singhbhum is intermediate.  This is
+        consistent with Ranchi's size, administrative role and higher
+        reported testing intensity as the state capital.
+  \item \textbf{Long tail of under-reporting in the first wave.}  Daily
+        death counts are very noisy and near zero during 2020 in all four
+        districts, which is a known limitation of Indian district-level
+        mortality reporting in the first wave.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Q7: Same series, normalised by district population}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q7_ranchi_norm.png}
+\caption{Daily cases and deaths per 100{,}000 population --- Ranchi.}
+\label{fig:q7-ranchi}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q7_dhanbad_norm.png}
+\caption{Daily cases and deaths per 100{,}000 --- Dhanbad.}
+\label{fig:q7-dhanbad}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q7_bokaro_norm.png}
+\caption{Daily cases and deaths per 100{,}000 --- Bokaro.}
+\label{fig:q7-bokaro}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q7_east_singhbhum_norm.png}
+\caption{Daily cases and deaths per 100{,}000 --- East Singhbhum.}
+\label{fig:q7-esb}
+\end{figure}
+
+\paragraph{Comparison with Q6.}
+Normalising by population narrows --- but does not eliminate --- the
+cross-district amplitude gap.  In absolute terms Ranchi's second-wave peak
+is roughly three times Bokaro's; per 100{,}000 that multiple shrinks but
+Ranchi still reports $\approx 60$~cases/100k/day at peak against Bokaro's
+$\approx 25$.  East~Singhbhum's death rate per-100k in the first wave is
+\emph{higher} than Ranchi's --- a feature that is invisible in absolute
+counts and suggests differentially poor first-wave mortality reporting in
+Ranchi, or genuinely high lethality in East~Singhbhum before its hospital
+system stabilised.  \textbf{The normalised view therefore changes the
+relative ordering of districts at specific points in time, while leaving
+the two-wave temporal structure intact.}
+
+% ---------------------------------------------------------------------
+\section{Q8: Inequality of COVID cases across the four districts, by phase}
+
+\paragraph{Determining the cut-offs.}  I take the two cut-offs \emph{from
+the national daily case series}, not from the focus districts, so the
+phase definition is not circular.  Figure~\ref{fig:q8-phase} plots the
+7-day moving average of all-India daily cases; the local minimum between
+the two waves is on 11~February~2021.  I therefore set:
+\begin{itemize}
+  \item \textbf{Phase~1 (first wave):}\ \ 30~January~2020 -- 31~January~2021
+        (pre-trough block).
+  \item \textbf{Phase~2 (second wave):}\ \ 1~February~2021 -- 30~June~2021
+        (the $\delta$ rise, peak, and most of the decline; end of June is
+        where the national 7-day MA returns to early-January levels).
+  \item \textbf{Phase~3 (post-second wave):}\ \ 1~July~2021 -- 31~October~2021.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q8_phase_cutoffs.png}
+\caption{All-India 7-day moving average of daily cases; dashed vertical
+lines mark the Phase-1/2 and Phase-2/3 cut-offs.}
+\label{fig:q8-phase}
+\end{figure}
+
+\paragraph{Phase totals by district.}
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Phase & Ranchi & Dhanbad & Bokaro & East Singhbhum \\
+\midrule
+Phase 1 (first wave)       & 32{,}460 &  7{,}742 &  6{,}681 & 18{,}315 \\
+Phase 2 (second wave)      & 52{,}700 &  8{,}631 & 12{,}524 & 33{,}223 \\
+Phase 3 (post-second wave) &     957 &      216 &      256 &      436 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Cross-district inequality in each phase.}
+\begin{table}[H]
+\centering
+\caption{Inequality of phase-total cases across Ranchi, Dhanbad, Bokaro
+and East Singhbhum.}\label{tab:q8}
+\begin{tabular}{lrrrrrr}
+\toprule
+Phase & Sum & Mean & SD & CV & Gini & Theil \\
+\midrule
+Phase 1 (first wave)         & 65{,}198  & 16{,}300 & 11{,}986 & 0.735 & 0.337 & 0.196 \\
+Phase 2 (second wave)        & 107{,}078 & 26{,}770 & 20{,}380 & 0.761 & 0.357 & 0.220 \\
+Phase 3 (post-second wave)   & 1{,}865   & 466      & 341      & 0.731 & 0.322 & 0.182 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reading the table.}  The Gini and Theil indices tell a
+consistent story: cross-district inequality in case counts is
+\textbf{substantial and persistent} in all three phases (Gini
+$0.32$--$0.36$).  The second wave simultaneously produced the largest total
+case load \emph{and} the highest dispersion (Gini $=0.357$, Theil $=0.220$)
+--- the $\delta$ wave widened, not narrowed, the gap between high-burden
+(Ranchi, East~Singhbhum) and low-burden (Bokaro, Dhanbad) districts.  Phase~3
+inequality drops marginally below Phase~1 as the absolute counts collapse.
+
+% ---------------------------------------------------------------------
+\section{Q9: Monthly inequality of population-normalised vaccination}
+
+Using the same four districts, I compute monthly total doses
+(first$+$second dose) per 100{,}000 people and then the standard
+cross-sectional inequality indices across the four districts for each
+calendar month.
+
+\begin{table}[H]
+\centering
+\caption{Monthly Gini and Theil of doses-per-100k across the four
+districts.}
+\label{tab:q9}
+\begin{tabular}{lrrrrr}
+\toprule
+Month      & Mean (per 100k) & CV & Gini & Theil & Atkinson(0.5) \\
+\midrule
+2021-01    &     75.4   & 0.547 & 0.262 & 0.127   & 0.068 \\
+2021-02    &    944.1   & 0.103 & 0.042 & 0.0038  & 0.0019 \\
+2021-03    &  3{,}770   & 0.133 & 0.059 & 0.0067  & 0.0033 \\
+2021-04    &  6{,}091   & 0.188 & 0.085 & 0.0129  & 0.0064 \\
+2021-05    &  3{,}699   & 0.280 & 0.129 & 0.0289  & 0.0143 \\
+2021-06    &  8{,}345   & 0.363 & 0.168 & 0.0472  & 0.0231 \\
+2021-07    &  9{,}136   & 0.113 & 0.053 & 0.0048  & 0.0024 \\
+2021-08    & 10{,}293   & 0.259 & 0.118 & 0.0243  & 0.0119 \\
+2021-09    & 19{,}486   & 0.257 & 0.118 & 0.0240  & 0.0118 \\
+2021-10    & 10{,}892   & 0.084 & 0.040 & 0.0027  & 0.0014 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.55\linewidth}
+  \includegraphics[width=\linewidth]{figures/q9_monthly_doses.png}
+  \caption{Monthly doses per 100{,}000 population.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.43\linewidth}
+  \includegraphics[width=\linewidth]{figures/q9_gini_monthly.png}
+  \caption{Monthly Gini of doses per 100k.}
+\end{subfigure}
+\caption{Monthly vaccination dose rates and their cross-district
+inequality.}
+\end{figure}
+
+\paragraph{Interpretation.}  The very high January-2021 Gini ($0.26$)
+reflects the fact that the vaccination drive had just started and was
+concentrated in Ranchi's health-worker cohort.  Inequality collapses
+abruptly in February once the rollout broadened.  It spikes again in
+May--June 2021 (supply-constrained period with uneven allocations across
+districts; Gini $=0.168$) and finally settles to a very low Gini
+($\approx 0.04$) in October once vaccine supply normalised.  The pattern
+is a classic ``roll-out phase $\to$ supply-shock phase $\to$ steady-state''
+sequence for a public-service distribution.
+
+% ---------------------------------------------------------------------
+\section{Q10: Data Envelopment Analysis --- daily technical efficiency
+         of vaccination}
+
+\paragraph{Specification.}  For each calendar day~$t$ I solve an
+\emph{output-oriented}, \emph{variable-returns-to-scale} (BCC, 1984) DEA
+programme across all districts reporting positive vaccination activity on
+that day (median $\approx 693$ districts per day).
+
+\begin{itemize}
+  \item \textbf{Output (single):} daily first-dose plus second-dose
+        administrations $y_{it}$.
+  \item \textbf{Inputs (nine, time-invariant PC-2011 stock measures):}
+        allopathic hospitals; doctors in allopathic hospitals; paramedics
+        in allopathic hospitals; dispensaries; community health centres
+        (rural); public health centres (rural); public health sub-centres
+        (rural); mobile health clinics; nursing homes (urban).
+\end{itemize}
+
+The Benchmarking package's \texttt{dea(..., RTS="vrs",
+ORIENTATION="out")} solver returns the radial expansion factor
+$\phi_{it}\geq 1$.  I report the conventional
+technical-efficiency score $\mathrm{TE}_{it}=1/\phi_{it}\in(0,1]$, with
+$\mathrm{TE}_{it}=1$ denoting a district that sits on the daily efficient
+frontier.  A total of $188{,}611$ district-day TE scores are obtained
+(21{,}492 district-days had no vaccination activity and are therefore
+left as \texttt{NA}).  The TE column is appended to the data frame and
+persisted to \texttt{output/vax\_all\_with\_te.rds}.
+
+\input{tables/q10_te_focus.tex}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/q10_te_timeseries.png}
+\caption{Daily VRS technical efficiency of vaccination for the four focus
+districts (thin lines: daily; thick lines: LOESS smooth).}\label{fig:q10}
+\end{figure}
+
+\paragraph{Reading the results.}  The four Jharkhand districts sit well
+\emph{below} the national daily frontier: mean TE is $0.15$--$0.18$, i.e.\
+they produce only about one-sixth of the doses that a frontier-matched
+district produces from the same input bundle.  Each of the four does
+touch the frontier on \emph{one or two days} (mass-vaccination pushes);
+the rest of the time they are peripheral.  Dhanbad and East~Singhbhum
+have the highest mean TE of the four.
+
+% ---------------------------------------------------------------------
+\section{Q11: Drivers of technical efficiency --- fixed-effects regression}
+
+\paragraph{Model.}  I estimate
+\[
+  \mathrm{TE}_{it} \;=\; \alpha + \sum_{k=1}^{9}\beta_k\log(1+X_{k,i})
+           + \gamma_1 \log(1+\text{popdensity}_i)
+           + \gamma_2 \log(1+\text{urb.popdensity}_i)
+           + u_i + \tau_t + \varepsilon_{it}.
+\]
+All regressors are strictly time-invariant at the district level (they
+are PC-2011 stocks or Census-2011 densities).  A pure two-way
+(district$\times$date) within estimator would therefore drop every
+regressor by construction.  I report three complementary columns:
+
+\begin{itemize}
+  \item \textbf{Column 1 --- Pooled OLS:} no fixed effects.  Identifies
+        the pure cross-sectional association.
+  \item \textbf{Column 2 --- Time fixed effects:} absorbs all national
+        shocks to daily vaccination (supply pulses, waves, policy).  All
+        time-invariant inputs remain identified.
+  \item \textbf{Column 3 --- State $+$ Time fixed effects:} the feasible
+        analogue of two-way FE.  State FE absorb coarse
+        district-invariant heterogeneity while leaving within-state
+        cross-district variation to identify the inputs.  This is the
+        specification closest in spirit to ``account for district and
+        time fixed effects'' --- I cannot absorb \emph{district} FE
+        because the regressors would be perfectly collinear with them,
+        but state FE eliminate the most important source of
+        cross-district unobserved heterogeneity.
+\end{itemize}
+
+Standard errors are HC1-type panel-robust and clustered at the district
+level.
+
+\input{output/q11_regression_latex.tex}
+
+\paragraph{Interpretation.}
+\begin{itemize}
+  \item \textbf{Urban population density is the single most robust
+        driver.}  In every specification $\log(1+\text{urban density})$
+        enters with a positive, statistically significant coefficient
+        ($0.037$ in OLS, $0.059$ with state$+$time FE, $p<0.001$).  A
+        $1\%$ higher urban density is associated with a
+        $\approx 0.04$--$0.06$ point higher TE.  Denser, more urban
+        districts can run larger vaccination sessions per unit of
+        infrastructure.
+  \item \textbf{Raw hospital stock carries a \emph{negative}
+        coefficient.}  The elasticity of TE with respect to allopathic
+        hospitals is $-0.04$ (OLS) and $-0.03$ (state$+$time FE),
+        significant at $5\%$.  DEA penalises districts that hold
+        infrastructure they do not translate into proportionally large
+        daily throughput: ``capacity without throughput'' lowers
+        measured TE.
+  \item \textbf{Primary-care network (PHCs, sub-centres) helps.}
+        Public health centres and sub-centres enter with positive
+        coefficients (PHCs significant at $5\%$ throughout).  These are
+        the actual places where vaccine doses were administered in
+        Jharkhand's rural areas.
+  \item \textbf{Nursing homes and mobile clinics.}  Urban nursing
+        homes enter positively in the pooled OLS but flip sign (and
+        become negative-significant) once state FE absorb the relevant
+        urban-rural heterogeneity, suggesting the pooled OLS estimate
+        reflects state-level urbanisation rather than a causal nursing
+        home effect.  Mobile clinics move similarly.
+  \item \textbf{General population density} is insignificant once
+        urban density is included --- consistent with the idea that it
+        is the \emph{urban} component of density that raises throughput,
+        not rural crowding.
+  \item \textbf{Fit.}  $R^{2}$ rises from $0.08$ (pooled) to $0.09$
+        (time FE) to $0.26$ (state$+$time FE), confirming that a large
+        share of the daily variation in TE is picked up by
+        state-level factors.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Code}
+
+The complete R script used to reproduce every table and figure in this
+document is printed below.  It runs end-to-end in a single pass (DEA is
+cached to a \texttt{.rds} file and reused on subsequent runs).  Brief
+comments at the top of each step explain the purpose.
+
+\lstinputlisting[caption={R code (file \texttt{R/02\_main.R}).},%
+                 basicstyle=\ttfamily\scriptsize]{R/02_main.R}
+
+\end{document}

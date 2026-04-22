@@ -1,0 +1,159 @@
+Merged rows: 439416 ; merged districts: 718 
+
+Focus district obs:
+# A tibble: 4 × 2
+  district_label     n
+  <fct>          <int>
+1 Ranchi           612
+2 Dhanbad          612
+3 Bokaro           612
+4 East Singhbhum   612
+Warning message:
+Removed 118 rows containing missing values or values outside the scale range
+(`geom_line()`). 
+Warning message:
+Removed 118 rows containing missing values or values outside the scale range
+(`geom_line()`). 
+
+Focus pop (Census 2011):
+# A tibble: 4 × 2
+  district_label     pop
+  <fct>            <dbl>
+1 Bokaro         2051244
+2 Dhanbad        2683935
+3 East Singhbhum 2293919
+4 Ranchi         2914253
+Warning message:
+Removed 118 rows containing missing values or values outside the scale range
+(`geom_line()`). 
+Warning message:
+Removed 118 rows containing missing values or values outside the scale range
+(`geom_line()`). 
+
+---- Phase cutoffs ----
+Empirical trough (min national 7-day MA cases between 2020-11 and 2021-03): 2021-02-11 
+Phase 1: ... 2021-01-31 
+Phase 2:  2021-02-01  to  2021-06-30 
+Phase 3:  2021-07-01  onwards
+
+==== Q8: Inequality of COVID cases across 4 districts by phase ====
+# A tibble: 12 × 4
+   phase                      district_label total_cases total_deaths
+   <chr>                      <fct>                <dbl>        <dbl>
+ 1 Phase 1 (first wave)       Ranchi               32460          237
+ 2 Phase 1 (first wave)       Dhanbad               7742          113
+ 3 Phase 1 (first wave)       Bokaro                6681           65
+ 4 Phase 1 (first wave)       East Singhbhum       18315          356
+ 5 Phase 2 (second wave)      Ranchi               52700         1349
+ 6 Phase 2 (second wave)      Dhanbad               8631          267
+ 7 Phase 2 (second wave)      Bokaro               12524          213
+ 8 Phase 2 (second wave)      East Singhbhum       33223          680
+ 9 Phase 3 (post-second wave) Ranchi                 957            1
+10 Phase 3 (post-second wave) Dhanbad                216            3
+11 Phase 3 (post-second wave) Bokaro                 256            8
+12 Phase 3 (post-second wave) East Singhbhum         436           10
+
+# A tibble: 3 × 8
+  phase               sum_cases mean_cases sd_cases    CV  Gini Theil Atkinson05
+  <chr>                   <dbl>      <dbl>    <dbl> <dbl> <dbl> <dbl>      <dbl>
+1 Phase 1 (first wav…     65198     16300.   11986. 0.735 0.337 0.196     0.0972
+2 Phase 2 (second wa…    107078     26770.   20380. 0.761 0.357 0.220     0.112 
+3 Phase 3 (post-seco…      1865       466.     341. 0.731 0.322 0.182     0.0873
+Warning messages:
+1: In scale_x_date() : A <numeric> value was passed to a Date scale.
+ℹ The value was converted to a <Date> object.
+2: Removed 6 rows containing missing values or values outside the scale range
+(`geom_line()`). 
+
+==== Q9: Monthly inequality of normalised vaccination ====
+# A tibble: 10 × 7
+   month      mean_p100k sd_p100k     CV   Gini   Theil Atkinson05
+   <date>          <dbl>    <dbl>  <dbl>  <dbl>   <dbl>      <dbl>
+ 1 2021-01-01       75.4     41.3 0.547  0.262  0.127      0.0683 
+ 2 2021-02-01      944.      96.9 0.103  0.0423 0.00384    0.00189
+ 3 2021-03-01     3770.     502.  0.133  0.0592 0.00666    0.00333
+ 4 2021-04-01     6091.    1146.  0.188  0.0854 0.0129     0.00637
+ 5 2021-05-01     3699.    1036.  0.280  0.129  0.0289     0.0143 
+ 6 2021-06-01     8345.    3029.  0.363  0.168  0.0472     0.0231 
+ 7 2021-07-01     9136.    1032.  0.113  0.0532 0.00475    0.00237
+ 8 2021-08-01    10293.    2669.  0.259  0.118  0.0243     0.0119 
+ 9 2021-09-01    19486.    5017.  0.257  0.118  0.0240     0.0118 
+10 2021-10-01    10892.     918.  0.0843 0.0397 0.00271    0.00136
+
+DEA: reusing cached vax_all_with_te.rds (saves several minutes).
+DEA complete. Rows: 188611  | Districts/day (median):  693 
+
+==== Q10: Technical efficiency summary ====
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max.    NA's 
+  0.000   0.052   0.141   0.232   0.316   1.000   21492 
+
+==== Q10: TE summary for focus districts ====
+# A tibble: 4 × 8
+  District       n_days mean_te sd_te p25_te median_te p75_te frontier_days
+  <chr>           <int>   <dbl> <dbl>  <dbl>     <dbl>  <dbl>         <int>
+1 Ranchi            284   0.173 0.135 0.0956     0.139  0.225             1
+2 Dhanbad           281   0.182 0.170 0.0684     0.140  0.243             1
+3 Bokaro            282   0.145 0.137 0.0586     0.110  0.186             2
+4 East Singhbhum    281   0.183 0.158 0.0736     0.141  0.250             2
+`geom_smooth()` using method = 'loess' and formula = 'y ~ x'
+Warning message:
+Removed 6 rows containing missing values or values outside the scale range
+(`geom_smooth()`). 
+
+==== Q11: Pooled OLS ====
+
+t test of coefficients:
+
+               Estimate Std. Error t value  Pr(>|t|)    
+(Intercept)  -0.1301903  0.0969546 -1.3428 0.1793396    
+lI1          -0.0397161  0.0121703 -3.2634 0.0011011 ** 
+lI2           0.0077784  0.0146037  0.5326 0.5942883    
+lI3          -0.0021989  0.0097764 -0.2249 0.8220420    
+lI4           0.0130793  0.0078659  1.6628 0.0963578 .  
+lI5          -0.0060030  0.0067620 -0.8878 0.3746739    
+lI6           0.0162718  0.0078037  2.0851 0.0370575 *  
+lI7           0.0142828  0.0067683  2.1102 0.0348395 *  
+lI8           0.0046114  0.0035128  1.3128 0.1892677    
+lI9           0.0098009  0.0059265  1.6537 0.0981806 .  
+l_pdensity    0.0145164  0.0169449  0.8567 0.3916213    
+l_u_pdensity  0.0372496  0.0103565  3.5967 0.0003223 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+
+==== Q11: Time-FE only ====
+
+t test of coefficients:
+
+               Estimate Std. Error t value  Pr(>|t|)    
+lI1          -0.0396306  0.0121920 -3.2505 0.0011521 ** 
+lI2           0.0076792  0.0146096  0.5256 0.5991485    
+lI3          -0.0019956  0.0097649 -0.2044 0.8380701    
+lI4           0.0137972  0.0078808  1.7507 0.0799921 .  
+lI5          -0.0061551  0.0067568 -0.9109 0.3623238    
+lI6           0.0165723  0.0077859  2.1285 0.0332964 *  
+lI7           0.0144738  0.0067853  2.1331 0.0329172 *  
+lI8           0.0043914  0.0035215  1.2470 0.2123882    
+lI9           0.0098502  0.0059364  1.6593 0.0970583 .  
+l_pdensity    0.0147680  0.0170217  0.8676 0.3856136    
+l_u_pdensity  0.0373062  0.0103887  3.5910 0.0003295 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+
+==== Q11: State-FE + Time-FE ====
+                 Estimate  Std. Error     t value     Pr(>|t|)
+(Intercept)  -0.137452880 0.119633942 -1.14894551 2.505800e-01
+lI1          -0.026127967 0.012210652 -2.13976837 3.237481e-02
+lI2          -0.006530606 0.010930324 -0.59747600 5.501904e-01
+lI3          -0.003262957 0.007554060 -0.43194752 6.657801e-01
+lI4           0.012531213 0.009290610  1.34880411 1.774016e-01
+lI5          -0.001544139 0.006750890 -0.22873116 8.190781e-01
+lI6           0.020270815 0.010016537  2.02373484 4.299889e-02
+lI7           0.001932151 0.010074521  0.19178586 8.479102e-01
+lI8          -0.007471056 0.004252450 -1.75688283 7.893946e-02
+lI9          -0.012234614 0.005100448 -2.39873315 1.645289e-02
+l_pdensity    0.001643595 0.020455676  0.08034907 9.359597e-01
+l_u_pdensity  0.058617817 0.010501718  5.58173582 2.384664e-08
+
+All outputs written to 'output/' and 'figures/'.
